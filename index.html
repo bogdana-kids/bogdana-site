@@ -124,6 +124,13 @@ body.v3{--bg:#fffdf3;--ink:#13235b;--acc:#ff7a1a;--sun:#ffcf33;--sky:#dff1ff;--l
 .fmsg{font-weight:700;margin-top:4px}
 .skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;z-index:99;background:#fff;padding:8px 12px}
 footer a{color:inherit}
+dialog.book{border:0;border-radius:28px;padding:28px;max-width:420px;width:calc(100% - 32px);color:var(--ink);background:var(--bg);box-shadow:0 30px 80px -20px #13235bcc}
+dialog.book::backdrop{background:#13235b99}
+dialog.book h3{font-size:22px;margin:0 30px 6px 0}
+dialog.book p{margin:0 0 16px;opacity:.85}
+dialog.book .msg{margin-top:0}
+dialog.book .msg a{flex:1 1 calc(50% - 10px);justify-content:center}
+dialog.book .x{position:absolute;top:14px;right:16px;border:0;background:none;font-size:30px;line-height:1;cursor:pointer;color:var(--ink)}
 .msg{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .msg a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:16px;font-weight:800;text-decoration:none;color:#fff}
 .msg svg{width:22px;height:22px;flex:none}
@@ -224,7 +231,11 @@ footer a{color:inherit}
 </div></section>
 </main>
 <a class="btn float" href="#contact">Записатися на пробне заняття</a>
-<footer><div class="wrap"><b>Богдана Хабарова</b><span>© Створено</span><span>Всі права захищені</span></div></footer>
+<footer><div class="wrap"><b>Богдана Хабарова</b><span>© Створено</span><span>Всі права захищені</span></div></footer><dialog class="book" id="book" aria-labelledby="bookT"><button class="x" type="button" aria-label="Закрити">×</button><h3 id="bookT">Записатися на пробне заняття</h3><p>Оберіть, як вам зручніше зв’язатися. Повідомлення вже підготовлене — просто надішліть його.</p><div class="msg">
+<a class="tg" data-k="tg" href="https://t.me/bogdasia_cat" target="_blank" rel="noopener">Telegram</a>
+<a class="vb" data-k="vb" href="viber://chat?number=%2B380685959503">Viber</a>
+<a class="wa" data-k="wa" href="https://wa.me/380685959503" target="_blank" rel="noopener">WhatsApp</a>
+<a class="ph" href="tel:+380685959503">Подзвонити</a></div></dialog>
 
 <script>
 {
@@ -243,11 +254,24 @@ $("res").innerHTML=res.map(([t,d])=>`<div><h3>${t}</h3><p>${d}</p></div>`).join(
 $("how").innerHTML=how.map(([t,d])=>`<div class="card step"><h3>${t}</h3><p>${d}</p></div>`).join("");
 $("faq").innerHTML=faq.map(([q,a],i)=>`<details${i?"":" open"}><summary>${q}</summary><p>${a}</p></details>`).join("");
 ["#contact .split>div",".about .split>div:last-child",".start>.wrap"].forEach(q=>document.querySelectorAll(q).forEach(e=>e.classList.add("pan")));
+// Запис: кнопки відкривають вікно з месенджерами та готовим повідомленням
+const dlg=$("book");
+const openBook=(title,text)=>{$("bookT").textContent=title;const t=encodeURIComponent(text);
+ dlg.querySelector('[data-k=tg]').href="https://t.me/bogdasia_cat?text="+t;
+ dlg.querySelector('[data-k=wa]').href="https://wa.me/380685959503?text="+t;
+ dlg.querySelector('[data-k=vb]').href="viber://chat?number=%2B380685959503&draft="+t;
+ dlg.showModal();if(window.gtag)gtag("event","book_open")};
+dlg.querySelector(".x").onclick=()=>dlg.close();
+dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
+document.querySelectorAll('a.btn[href="#contact"]').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();
+ const test=/тестування/.test(a.textContent);
+ openBook(test?"Записатися на безкоштовне тестування":"Записатися на пробне заняття",
+  test?"Добрий день, Богдано! Хочу записати дитину на безкоштовне тестування.":"Добрий день, Богдано! Хочу записати дитину на пробне заняття.")}));
 // Форма: заявки надходять через Web3Forms на пошту (ключ вставити в FORM_KEY)
 const FORM_KEY="";
 $("f").addEventListener("submit",async e=>{e.preventDefault();const f=e.target,m=$("fn");
  if(!f.email.value||!f.email.checkValidity()){m.hidden=false;m.textContent="Вкажіть, будь ласка, коректну електронну пошту.";f.email.focus();return}
- if(!FORM_KEY){m.hidden=false;m.textContent="Форма ще не підключена.";return}
+ if(!FORM_KEY){const d=new FormData(f);const txt=["Добрий день, Богдано! Заявка з сайту.",d.get("name")&&"Ім’я: "+d.get("name"),d.get("phone")&&"Телефон: "+d.get("phone"),"Пошта: "+d.get("email"),d.get("message")&&"Повідомлення: "+d.get("message")].filter(Boolean).join(String.fromCharCode(10));m.hidden=true;openBook("Надіслати заявку",txt);return}
  m.hidden=false;m.textContent="Надсилаємо…";
  const d=Object.fromEntries(new FormData(f));d.access_key=FORM_KEY;d.subject="Нова заявка з сайту";
  try{const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(d)});const j=await r.json();
